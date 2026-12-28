@@ -87,6 +87,29 @@ server console. Configure `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`,
 `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, and
 `DEFAULT_FROM_EMAIL` for an SMTP provider.
 
+### Backblaze B2 media storage
+
+Set `USE_B2=True` in `.env` and configure `B2_KEY_ID`,
+`B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_ENDPOINT_URL`, and `B2_REGION`.
+Use the S3-compatible endpoint and matching region from the Backblaze bucket
+details. The bucket can remain private: media URLs are signed with temporary
+read authorization. Configure the bucket's S3 CORS policy to allow `GET` and
+`HEAD` from gallery origins. With `USE_B2=False`, uploaded files continue to use
+local `media/`; static files remain on the existing Django static-files backend.
+
+To copy existing local media while retaining the names already stored in the
+database, preview first and then run:
+
+```powershell
+python manage.py copy_media_to_b2 --dry-run
+python manage.py copy_media_to_b2
+```
+
+The command skips objects already in the bucket. For 3D gallery textures,
+configure the bucket's S3 CORS policy to allow `GET` and `HEAD` from each site
+origin that serves the gallery. The application does not change the bucket's
+visibility.
+
 Do not use the development secret key, debug setting, or static development
 server as a production configuration.
 

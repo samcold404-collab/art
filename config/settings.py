@@ -3,7 +3,9 @@
 import os
 from pathlib import Path
 
+from botocore.config import Config
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -25,6 +27,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "storages",
     "portfolio.apps.PortfolioConfig",
 ]
 
@@ -130,6 +133,60 @@ STATICFILES_DIRS = [
 ]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+USE_B2 = os.environ.get("USE_B2", "False").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
+B2_ENVIRONMENT_VARIABLES = (
+    "B2_KEY_ID",
+    "B2_APPLICATION_KEY",
+    "B2_BUCKET_NAME",
+    "B2_ENDPOINT_URL",
+    "B2_REGION",
+)
+if USE_B2:
+    missing_b2_variables = [
+        name for name in B2_ENVIRONMENT_VARIABLES if not os.environ.get(name)
+    ]
+    if missing_b2_variables:
+        raise ImproperlyConfigured(
+            "USE_B2 is enabled but required environment variables are missing: "
+            + ", ".join(missing_b2_variables)
+        )
+
+    b2_storage_options = {
+        "access_key": os.environ["B2_KEY_ID"],
+        "secret_key": os.environ["B2_APPLICATION_KEY"],
+        "bucket_name": os.environ["B2_BUCKET_NAME"],
+        "endpoint_url": os.environ["B2_ENDPOINT_URL"],
+        "region_name": os.environ["B2_REGION"],
+        "querystring_auth": True,
+        "default_acl": None,
+        "file_overwrite": False,
+        "signature_version": "s3v4",
+        "client_config": Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
+    }
+    default_storage_backend = "storages.backends.s3.S3Storage"
+else:
+    b2_storage_options = {}
+    default_storage_backend = "django.core.files.storage.FileSystemStorage"
+
+STORAGES = {
+    "default": {
+        "BACKEND": default_storage_backend,
+        "OPTIONS": b2_storage_options,
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

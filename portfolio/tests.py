@@ -2,6 +2,7 @@ import csv
 from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -19,7 +20,15 @@ from .models import (
     SiteProfile,
 )
 
+LOCAL_TEST_STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+}
 
+
+@override_settings(STORAGES=LOCAL_TEST_STORAGES, USE_B2=False)
 class ImportArtworkCommandTests(TestCase):
     columns = [
         "filename",
@@ -123,6 +132,50 @@ class ImportArtworkCommandTests(TestCase):
         self.assertIsNone(artwork.estimated_price_ksh)
 
 
+@override_settings(STORAGES=LOCAL_TEST_STORAGES, USE_B2=False)
+class CopyMediaToB2CommandTests(TestCase):
+    def setUp(self):
+        self.temporary_directory = TemporaryDirectory(prefix="media-copy-test-")
+        self.addCleanup(self.temporary_directory.cleanup)
+        self.media_root = Path(self.temporary_directory.name)
+        (self.media_root / "artworks").mkdir()
+        (self.media_root / "artworks" / "sample.webp").write_bytes(b"image-data")
+
+    def test_dry_run_reports_files_without_uploading(self):
+        output = StringIO()
+        with override_settings(USE_B2=True, MEDIA_ROOT=self.media_root):
+            with patch(
+                "portfolio.management.commands.copy_media_to_b2.storages"
+            ) as storage_registry:
+                storage = storage_registry.__getitem__.return_value
+                storage.exists.return_value = False
+
+                call_command("copy_media_to_b2", dry_run=True, stdout=output)
+
+        self.assertIn("WOULD COPY artworks/sample.webp", output.getvalue())
+        self.assertIn("would copy=1, skipped=0", output.getvalue())
+        storage.bucket.Object.assert_not_called()
+
+    def test_copy_preserves_relative_object_name(self):
+        output = StringIO()
+        with override_settings(USE_B2=True, MEDIA_ROOT=self.media_root):
+            with patch(
+                "portfolio.management.commands.copy_media_to_b2.storages"
+            ) as storage_registry:
+                storage = storage_registry.__getitem__.return_value
+                storage.exists.return_value = False
+                upload = storage.bucket.Object.return_value.upload_fileobj
+                uploaded_bytes = []
+                upload.side_effect = lambda file: uploaded_bytes.append(file.read())
+
+                call_command("copy_media_to_b2", stdout=output)
+
+        storage.bucket.Object.assert_called_once_with("artworks/sample.webp")
+        self.assertEqual(uploaded_bytes, [b"image-data"])
+        self.assertIn("copied=1, skipped=0", output.getvalue())
+
+
+@override_settings(STORAGES=LOCAL_TEST_STORAGES, USE_B2=False)
 class SeedCommandTests(TestCase):
     def test_seed_is_repeatable_and_keeps_admin_edits(self):
         with TemporaryDirectory(prefix="manahil-seed-test-") as media_root:
@@ -163,6 +216,7 @@ class SeedCommandTests(TestCase):
                     )
 
 
+@override_settings(STORAGES=LOCAL_TEST_STORAGES, USE_B2=False)
 class ImageOptimizationTests(TestCase):
     def test_artwork_upload_keeps_original_and_creates_webp_copy(self):
         output = BytesIO()
@@ -203,9 +257,10 @@ class ImageOptimizationTests(TestCase):
                 self.assertTrue(
                     profile.logo_optimized.storage.exists(profile.logo_optimized.name)
                 )
-                with Image.open(image.image_optimized.path) as optimized:
-                    self.assertEqual(optimized.format, "WEBP")
-                    self.assertEqual(optimized.size, (32, 24))
+                with image.image_optimized.open("rb") as optimized_file:
+                    with Image.open(optimized_file) as optimized:
+                        self.assertEqual(optimized.format, "WEBP")
+                        self.assertEqual(optimized.size, (32, 24))
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
@@ -230,7 +285,11 @@ class AdminSmokeTests(TestCase):
                 self.assertEqual(response.status_code, 200)
 
 
-@override_settings(SECURE_SSL_REDIRECT=False)
+@override_settings(
+    SECURE_SSL_REDIRECT=False,
+    STORAGES=LOCAL_TEST_STORAGES,
+    USE_B2=False,
+)
 class PublicPageTests(TestCase):
     def setUp(self):
         media_directory = TemporaryDirectory(prefix="manahil-public-test-")

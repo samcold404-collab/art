@@ -21,5 +21,5 @@ urlpatterns = [
     path("intro/data.json", views.intro_data, name="intro_data"),
 ]
 
-if settings.DEBUG:
+if settings.DEBUG and not settings.USE_B2:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
