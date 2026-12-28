@@ -1,0 +1,23 @@
+{% extends "portfolio/base.html" %}
+{% load static %}
+
+{% block title %}Art Gallery — {{ site_profile.name }}{% endblock %}
+
+{% block content %}
+<header class="page-header reveal">
+    <p class="eyebrow">Art gallery</p>
+    <h1>Works</h1>
+</header>
+<div id="gallery" aria-label="Interactive 3D art gallery"></div>
+{{ artworks|json_script:"gallery-data" }}
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import {mountGallery} from "{% static 'portfolio/js/gallery.js' %}";
+mountGallery(
+  document.getElementById("gallery"),
+  JSON.parse(document.getElementById("gallery-data").textContent)
+);
+</script>
+{% endblock %}

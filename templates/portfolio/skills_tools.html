@@ -1,0 +1,45 @@
+{% load static %}
+<section class="capabilities" aria-label="Skills and tools">
+    {% if visible_skills %}
+    <div class="orbit-panel orbit-panel-skills">
+        <p class="eyebrow">Capabilities</p>
+        <h2>Skills</h2>
+        <div class="orbit-list" aria-label="Skills">
+            {% for skill in visible_skills %}
+            <div class="orbit-item" title="{{ skill.description|default:skill.name }}">
+                {% if skill.logo_optimized %}
+                    <img src="{{ skill.logo_optimized.url }}" alt="" loading="lazy">
+                    <span>{{ skill.name }}</span>
+                {% elif skill.logo %}
+                    <img src="{{ skill.logo.url }}" alt="" loading="lazy">
+                    <span>{{ skill.name }}</span>
+                {% else %}
+                    <span class="name-only">{{ skill.name }}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% if visible_tools %}
+    <div class="tools-row">
+        <p class="eyebrow">Everyday software</p>
+        <h2>Tools</h2>
+        <div class="orbit-list tools-list" aria-label="Tools">
+            {% for tool in visible_tools %}
+            <div class="orbit-item" title="{{ tool.description|default:tool.name }}">
+                {% if tool.logo_optimized %}
+                    <img src="{{ tool.logo_optimized.url }}" alt="" loading="lazy">
+                    <span>{{ tool.name }}</span>
+                {% elif tool.logo %}
+                    <img src="{{ tool.logo.url }}" alt="" loading="lazy">
+                    <span>{{ tool.name }}</span>
+                {% else %}
+                    <span class="name-only">{{ tool.name }}</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</section>

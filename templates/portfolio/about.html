@@ -1,0 +1,57 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}About — {{ profile.name }}{% endblock %}
+
+{% block content %}
+<header class="page-header reveal">
+    <p class="eyebrow">About</p>
+    <h1>My story</h1>
+</header>
+
+<section class="about-layout">
+    <div class="about-photo reveal">
+        {% if profile.photo_optimized %}
+            <img src="{{ profile.photo_optimized.url }}" alt="{{ profile.name }}" loading="lazy" width="720" height="900">
+        {% elif profile.photo %}
+            <img src="{{ profile.photo.url }}" alt="{{ profile.name }}" loading="lazy" width="720" height="900">
+        {% endif %}
+    </div>
+    <div class="prose reveal">
+        {% if profile.profile_text %}<p class="lead">{{ profile.profile_text }}</p>{% endif %}
+        {% if profile.career_objective %}
+        <h2>Career objective</h2>
+        <p>{{ profile.career_objective }}</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="details-grid">
+    {% if education %}
+    <article class="glass-panel reveal">
+        <p class="eyebrow">Learning</p>
+        <h2>Education and training</h2>
+        <ul class="detail-list">
+            {% for item in education %}
+            <li>
+                <strong>{{ item.title }}</strong>
+                {% if item.institution %}<span>{{ item.institution }}</span>{% endif %}
+                {% if item.completion_date %}<span>{{ item.completion_date }}</span>{% endif %}
+                {% if item.details %}<p>{{ item.details }}</p>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </article>
+    {% endif %}
+    {% if languages %}
+    <article class="glass-panel reveal">
+        <p class="eyebrow">Communication</p>
+        <h2>Languages</h2>
+        <ul class="language-list">
+            {% for language in languages %}
+            <li><strong>{{ language.name }}</strong>{% if language.proficiency %}<span>{{ language.proficiency }}</span>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </article>
+    {% endif %}
+</section>
+{% endblock %}

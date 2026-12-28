@@ -1,0 +1,112 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0E0719">
+    <title>{% block title %}{{ site_profile.name }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ site_profile.profile_text|truncatewords:28 }}{% endblock %}">
+    <link rel="icon" href="{% if site_profile.logo_optimized %}{{ site_profile.logo_optimized.url }}{% elif site_profile.logo %}{{ site_profile.logo.url }}{% else %}{% static 'brand/logo.svg' %}{% endif %}">
+    <link rel="stylesheet" href="{% static 'portfolio/css/theme.css' %}">
+</head>
+<body data-page="{% if request.resolver_match.url_name == 'home' %}home{% else %}{{ request.resolver_match.url_name|default:'page' }}{% endif %}">
+    <div class="intro-overlay" data-intro-overlay aria-label="Intro animation" aria-hidden="true">
+        <button class="intro-skip" type="button" data-intro-skip>Skip</button>
+        <div class="intro-stage" data-intro-stage>
+            <div class="intro-logo-lockup">
+                <div class="intro-logo" data-intro-logo></div>
+                <div class="intro-name" data-intro-name></div>
+            </div>
+            <div class="intro-work" data-intro-work hidden>
+                <p class="intro-kicker">My work</p>
+                <div class="intro-thumbnails" data-intro-thumbnails></div>
+            </div>
+            <div class="intro-skills" data-intro-skills hidden>
+                <p class="intro-kicker">My skills</p>
+                <div class="intro-depth-cards" data-intro-skills-cards>
+                    {% for skill in visible_skills|slice:":8" %}
+                    <div class="intro-depth-card">
+                        {% if skill.logo_optimized %}
+                        <img src="{{ skill.logo_optimized.url }}" alt="">
+                        {% elif skill.logo %}
+                        <img src="{{ skill.logo.url }}" alt="">
+                        {% endif %}
+                        <span>{{ skill.name }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <canvas class="intro-canvas" data-intro-canvas hidden aria-hidden="true"></canvas>
+            <div class="intro-copy" data-intro-copy hidden>
+                <div class="intro-pills">
+                    <a href="{% url 'gallery' %}">My work</a>
+                    <a href="{% url 'about' %}">About me</a>
+                </div>
+                {% if site_profile.intro_line_one or site_profile.intro_line_two %}
+                <div class="intro-lines">
+                    {% if site_profile.intro_line_one %}<p>{{ site_profile.intro_line_one }}</p>{% endif %}
+                    {% if site_profile.intro_line_two %}<p>{{ site_profile.intro_line_two }}</p>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <a class="brand" href="{% url 'home' %}" aria-label="{{ site_profile.name }} — home">
+            {% if site_profile.logo_optimized %}
+                <img src="{{ site_profile.logo_optimized.url }}" alt="" width="52" height="52">
+            {% elif site_profile.logo %}
+                <img src="{{ site_profile.logo.url }}" alt="" width="52" height="52">
+            {% else %}
+                <img src="{% static 'brand/logo.svg' %}" alt="" width="52" height="52">
+            {% endif %}
+            <span>{{ site_profile.name }}</span>
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
+            <span class="sr-only">Open menu</span>
+            <span></span><span></span>
+        </button>
+        <nav id="primary-navigation" class="primary-navigation" aria-label="Primary navigation">
+            <a href="{% url 'about' %}"{% if request.resolver_match.url_name == 'about' %} aria-current="page"{% endif %}>About</a>
+            <a href="{% url 'experience' %}"{% if request.resolver_match.url_name == 'experience' %} aria-current="page"{% endif %}>Experience</a>
+            <a href="{% url 'gallery' %}"{% if request.resolver_match.url_name == 'gallery' %} aria-current="page"{% endif %}>Art Gallery</a>
+            <a class="button button-small" href="{% url 'hire_me' %}">Hire me</a>
+            <button class="replay-intro" type="button" data-replay-intro>Replay intro</button>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% include "portfolio/skills_tools.html" %}
+
+    <footer class="site-footer">
+        <a class="brand footer-brand" href="{% url 'home' %}" aria-label="{{ site_profile.name }} — home">
+            {% if site_profile.logo_optimized %}
+                <img src="{{ site_profile.logo_optimized.url }}" alt="" width="44" height="44">
+            {% elif site_profile.logo %}
+                <img src="{{ site_profile.logo.url }}" alt="" width="44" height="44">
+            {% else %}
+                <img src="{% static 'brand/logo.svg' %}" alt="" width="44" height="44">
+            {% endif %}
+            <span>{{ site_profile.name }}</span>
+        </a>
+        <div class="footer-contact">
+            {% if site_profile.show_email and site_profile.email %}
+                <a href="mailto:{{ site_profile.email }}">{{ site_profile.email }}</a>
+            {% endif %}
+            {% if site_profile.show_location and site_profile.location %}
+                <span>{{ site_profile.location }}</span>
+            {% endif %}
+        </div>
+        <a href="{% url 'home' %}#main-content">Back to top</a>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="{% static 'portfolio/js/main.js' %}" defer></script>
+    <script src="{% static 'portfolio/js/intro.js' %}" type="module" defer></script>
+</body>
+</html>

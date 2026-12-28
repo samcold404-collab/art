@@ -1,0 +1,55 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Artwork enquiry — {{ artwork.title }}{% endblock %}
+
+{% block content %}
+<header class="page-header reveal">
+    <p class="eyebrow">Artwork enquiry</p>
+    <h1>{{ artwork.title }}</h1>
+</header>
+<section class="artwork-interest-layout">
+    <div class="artwork-interest-art">
+        {% with image=artwork.primary_image %}
+        {% if image %}
+            {% if image.image_optimized %}
+            <img src="{{ image.image_optimized.url }}" alt="{{ image.alt_text|default:artwork.title }}">
+            {% else %}
+            <img src="{{ image.image.url }}" alt="{{ image.alt_text|default:artwork.title }}">
+            {% endif %}
+        {% endif %}
+        {% endwith %}
+    </div>
+    <div class="form-panel">
+        {% if sent %}
+        <div class="form-success" role="status">
+            <h2>Thank you for your interest</h2>
+            <p>Your enquiry for {{ artwork.title }} has been saved.</p>
+        </div>
+        {% else %}
+        <p class="eyebrow">{{ artwork.get_category_display }}</p>
+        <h2>I'm interested in this piece</h2>
+        <p>Your message will include this artwork and be sent to Manahil.</p>
+        {% if form.non_field_errors %}
+        <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            {{ form.website }}
+            {{ form.form_started_at }}
+            <div class="form-grid">
+                {% for field in form %}
+                    {% if field.name != "website" and field.name != "form_started_at" %}
+                    <div class="field {% if field.name == 'message' %}field-full{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<p class="field-error">{{ field.errors|join:" " }}</p>{% endif %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <button class="button" type="submit">Send interest</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

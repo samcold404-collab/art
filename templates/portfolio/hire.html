@@ -1,0 +1,70 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Hire me — {{ profile.name }}{% endblock %}
+
+{% block content %}
+<header class="page-header reveal">
+    <p class="eyebrow">Let's work together</p>
+    <h1>Hire me</h1>
+</header>
+
+<section class="hire-layout">
+    <aside class="hire-details glass-panel reveal">
+        <h2>Contact details</h2>
+        {% if profile.show_email and profile.email %}
+        <a class="contact-link" href="mailto:{{ profile.email }}">
+            <span>Email</span>
+            <strong>{{ profile.email }}</strong>
+        </a>
+        {% endif %}
+        {% if profile.show_whatsapp and profile.whatsapp_number %}
+        <a class="contact-link" href="https://wa.me/{{ profile.whatsapp_number|cut:'+'|cut:' '|cut:'-' }}" target="_blank" rel="noopener">
+            <span>WhatsApp</span>
+            <strong>{{ profile.phone|default:profile.whatsapp_number }}</strong>
+        </a>
+        {% endif %}
+        {% if profile.show_phone and profile.phone %}
+        <a class="contact-link" href="tel:{{ profile.phone|cut:' ' }}">
+            <span>Phone</span>
+            <strong>{{ profile.phone }}</strong>
+        </a>
+        {% endif %}
+    </aside>
+
+    <div class="form-panel reveal">
+        {% if mail_status == "saved_and_sent" %}
+        <div class="form-success" role="status" tabindex="-1">
+            <h2>Message sent</h2>
+            <p>Thank you. Your message has been saved and emailed.</p>
+        </div>
+        {% elif mail_status == "saved_email_failed" %}
+        <div class="form-success" role="status" tabindex="-1">
+            <h2>Message saved</h2>
+            <p>Your message was saved, but the email service could not send it. Please use Email or WhatsApp above.</p>
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.website }}
+            {{ form.form_started_at }}
+            <div class="form-grid">
+                {% for field in form %}
+                    {% if field.name != "website" and field.name != "form_started_at" %}
+                    <div class="field {% if field.name == 'message' %}field-full{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<p class="field-error">{{ field.errors|join:" " }}</p>{% endif %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <button class="button" type="submit">Send message</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "portfolio/base.html" %}
+
+{% block title %}Experience — {{ site_profile.name }}{% endblock %}
+
+{% block content %}
+<header class="page-header reveal">
+    <p class="eyebrow">Experience</p>
+    <h1>Work and impact</h1>
+</header>
+
+<section class="timeline" aria-label="Professional experience">
+    {% for item in experience %}
+    <article class="timeline-item reveal">
+        <div class="timeline-marker" aria-hidden="true"></div>
+        <div class="timeline-content">
+            {% if item.start_date or item.end_date or item.is_current %}
+            <p class="timeline-date">
+                {% if item.start_date %}{{ item.start_date|date:"Y" }}{% endif %}
+                {% if item.is_current %} — Present{% elif item.end_date %} — {{ item.end_date|date:"Y" }}{% endif %}
+            </p>
+            {% endif %}
+            <h2>{{ item.role }}</h2>
+            {% if item.organization %}<p class="organization">{{ item.organization }}</p>{% endif %}
+            {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+        </div>
+    </article>
+    {% empty %}
+    <p class="empty-state">Experience entries will appear here.</p>
+    {% endfor %}
+</section>
+{% endblock %}
